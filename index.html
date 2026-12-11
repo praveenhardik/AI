@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPD_AI — Multimodal Chat, Unlimited Images & Document Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet" />
+
+  <!-- Markdown, Syntax Highlighting, Math (KaTeX), Sanitization -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github-dark.min.css" id="hljs-theme-dark" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/styles/github.min.css" id="hljs-theme-light" disabled />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.11.1/build/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Client-side Document & Archive Parsers -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="claude-theme.css" />
+  <link rel="stylesheet" href="auth.css" />
+</head>
+<body class="auth-locked">
+  <!-- Login page: shown first. Hidden once signed in or when a demo session starts. -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand"><span class="brand-dot"></span><span>IPD_AI</span></div>
+      <h1 id="auth-title" class="auth-title">Sign in</h1>
+      <p id="auth-subtitle" class="auth-subtitle">Welcome back. Sign in to continue to IPD_AI.</p>
+
+      <form id="signin-form" class="auth-form" novalidate>
+        <label>Email
+          <input id="signin-email" type="email" autocomplete="username" placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input id="signin-password" type="password" autocomplete="current-password" placeholder="Your password" />
+        </label>
+        <p id="signin-error" class="auth-error" role="alert"></p>
+        <button type="submit" class="auth-btn primary">Sign in</button>
+      </form>
+
+      <!-- Forgot password and Create account, on one line below the sign-in form -->
+      <div id="auth-links-row" class="auth-links-row">
+        <button type="button" id="link-forgot" class="auth-link">Forgot password?</button>
+        <button type="button" id="link-create" class="auth-link">Create account</button>
+      </div>
+
+      <form id="create-form" class="auth-form" novalidate hidden>
+        <label>Email
+          <input id="create-email" type="email" autocomplete="email" placeholder="you@example.com" />
+        </label>
+        <label>Password
+          <input id="create-password" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
+        </label>
+        <label>Confirm password
+          <input id="create-confirm" type="password" autocomplete="new-password" placeholder="Type it again" />
+        </label>
+        <p id="create-error" class="auth-error" role="alert"></p>
+        <button type="submit" class="auth-btn primary">Create account</button>
+        <button type="button" class="auth-link auth-back" data-back-to-signin>Back to sign in</button>
+      </form>
+
+      <form id="forgot-form" class="auth-form" novalidate hidden>
+        <label>Account email
+          <input id="forgot-email" type="email" autocomplete="username" placeholder="you@example.com" />
+        </label>
+        <label>New password
+          <input id="forgot-password" type="password" autocomplete="new-password" placeholder="At least 6 characters" />
+        </label>
+        <label>Confirm new password
+          <input id="forgot-confirm" type="password" autocomplete="new-password" placeholder="Type it again" />
+        </label>
+        <p id="forgot-error" class="auth-error" role="alert"></p>
+        <button type="submit" class="auth-btn primary">Reset password</button>
+        <p class="auth-note">IPD_AI runs on this device, so no reset email is sent. The new password is saved here.</p>
+        <button type="button" class="auth-link auth-back" data-back-to-signin>Back to sign in</button>
+      </form>
+
+      <p id="auth-message" class="auth-error" role="status"></p>
+
+      <div class="auth-divider"><span>or</span></div>
+      <button type="button" id="demo-session-btn" class="auth-btn secondary">Start demo session</button>
+      <p class="auth-note">Demo searches are saved in this browser when you leave the search box.</p>
+
+      <div id="auth-history" class="auth-history" hidden>
+        <h2>Recent demo searches</h2>
+        <div id="auth-history-list" class="auth-history-list"></div>
+      </div>
+    </div>
+  </div>
+  <!-- Full-Window Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <div class="drop-overlay-icon">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <h2>Drop files &amp; unlimited images anywhere</h2>
+      <p>Supports PNG, JPG, WebP, GIF, SVG, ZIP, PDF, DOCX, PPTX, XLSX, CSV, JSON, Code &amp; Text files</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <button id="new-chat-btn" class="btn-new-chat" title="Start New Chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>New Chat</span>
+        </button>
+        <button id="sidebar-close-btn" class="icon-btn mobile-only" title="Close Sidebar" aria-label="Close Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input id="chat-search-input" type="text" placeholder="Search conversations..." aria-label="Search conversations" autocomplete="off" />
+        <div class="search-nav">
+          <button id="search-back-btn" class="search-nav-btn" type="button" title="Back to previous search" aria-label="Back to previous search" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="19" y1="12" x2="5" y2="12"/>
+              <polyline points="12 19 5 12 12 5"/>
+            </svg>
+          </button>
+          <button id="search-forward-btn" class="search-nav-btn" type="button" title="Forward to next search" aria-label="Forward to next search" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+        <div id="search-history-menu" class="search-history-menu" hidden></div>
+      </div>
+      <div id="search-status" class="search-status" hidden></div>
+
+      <div class="sidebar-section-label">Conversations</div>
+      <div id="chat-history-list" class="chat-history-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="theme-toggle-btn" class="sidebar-footer-btn" title="Toggle Dark/Light Theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <span id="theme-label">Light Mode</span>
+        </button>
+        <button id="open-settings-btn" class="sidebar-footer-btn" title="Configure Local AI Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Local AI Settings</span>
+        </button>
+        <button id="sign-out-btn" class="sidebar-footer-btn" title="Sign out of IPD_AI">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button id="sidebar-toggle-btn" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <line x1="9" y1="3" x2="9" y2="21"/>
+            </svg>
+          </button>
+
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span class="brand-name">IPD_AI</span>
+          </div>
+
+          <div class="model-selector-group">
+            <span class="local-badge">Local AI</span>
+            <select id="model-select" class="top-select model-select" aria-label="Local AI Model"></select>
+          </div>
+        </div>
+
+        <div class="top-bar-right">
+          <button id="top-sign-in-btn" class="top-sign-in-btn" type="button" title="Go to the sign-in page">Sign In</button>
+          <span id="api-status-pill" class="status-pill status-ready" title="Local AI status (click for settings)">
+            <span class="status-dot"></span>
+            <span class="status-text">Local AI • Ready</span>
+          </span>
+
+          <button id="export-chat-btn" class="icon-btn" title="Export Chat as Markdown">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+          <button id="toggle-artifact-btn" class="icon-btn" title="Toggle Preview / Inspector Panel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"/>
+              <line x1="15" y1="3" x2="15" y2="21"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Split: Chat Stream + Optional Artifact/Inspector Drawer -->
+      <div class="workspace-split">
+        <section class="chat-pane">
+          <!-- Messages Scroll Container -->
+          <div id="messages-container" class="messages-container">
+            <!-- Empty / Welcome Screen -->
+            <div id="welcome-screen" class="welcome-screen"></div>
+
+            <!-- Message List -->
+            <div id="messages-list" class="messages-list"></div>
+          </div>
+
+          <!-- Composer Area -->
+          <div class="composer-wrapper">
+            <div class="composer-box">
+              <!-- Queued Attachments Strip -->
+              <div id="attachment-strip" class="attachment-strip hidden">
+                <div class="attachment-strip-header">
+                  <span id="attachment-summary">0 files attached</span>
+                  <div class="attachment-strip-actions">
+                    <label class="toggle-chip" title="Optimize large images to reduce token/upload size while keeping crisp readability">
+                      <input type="checkbox" id="optimize-images-checkbox" checked />
+                      <span>Smart Image Optimize</span>
+                    </label>
+                    <button id="clear-attachments-btn" class="text-btn-danger">Clear all</button>
+                  </div>
+                </div>
+                <div id="attachment-list" class="attachment-list"></div>
+              </div>
+
+              <!-- Input Row -->
+              <textarea
+                id="prompt-input"
+                class="prompt-input"
+                rows="1"
+                placeholder="Message IPD_AI... (Drop or paste unlimited images, ZIP, PDF, DOCX, PPTX, XLSX, or code files)"
+              ></textarea>
+
+              <!-- Bottom Toolbar -->
+              <div class="composer-toolbar">
+                <div class="composer-tools-left">
+                  <input id="file-input-any" type="file" multiple hidden />
+                  <input id="file-input-images" type="file" accept="image/*" multiple hidden />
+                  <input id="file-input-folder" type="file" webkitdirectory directory multiple hidden />
+
+                  <button id="attach-files-btn" class="tool-btn" title="Upload Files (ZIP, PDF, DOCX, PPTX, XLSX, Code, etc.)">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                    </svg>
+                    <span>Files / ZIP / Docs</span>
+                  </button>
+
+                  <button id="attach-images-btn" class="tool-btn" title="Upload Unlimited Images">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                      <circle cx="8.5" cy="8.5" r="1.5"/>
+                      <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <span>Images (Unlimited)</span>
+                  </button>
+
+                  <button id="attach-folder-btn" class="tool-btn hide-sm" title="Upload Entire Folder">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                    </svg>
+                    <span>Folder</span>
+                  </button>
+                </div>
+
+                <div class="composer-tools-right">
+                  <span id="context-meter" class="context-meter" title="Estimated text context attached"></span>
+                  <button id="stop-btn" class="send-btn stop-btn hidden" title="Stop Generating">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="6" width="12" height="12" rx="2"/>
+                    </svg>
+                  </button>
+                  <button id="send-btn" class="send-btn" title="Send Message (Enter)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="19" x2="12" y2="5"/>
+                      <polyline points="5 12 12 5 19 12"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="composer-footnote">
+              All files are parsed locally in your browser &amp; stored in IndexedDB. Enter to send, Shift+Enter for new line, Ctrl+V to paste images. IPD_AI can make mistakes, so please double-check responses.
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Side Panel: Live Artifact Preview / File Content Inspector -->
+        <aside id="side-panel" class="side-panel hidden">
+          <div class="side-panel-header">
+            <div class="side-panel-tabs">
+              <button class="side-tab active" data-tab="artifact">Live Preview</button>
+              <button class="side-tab" data-tab="inspector">File Inspector</button>
+            </div>
+            <button id="close-side-panel-btn" class="icon-btn" title="Close Panel">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+          <div id="side-panel-artifact" class="side-panel-body">
+            <div class="empty-panel-state">
+              <p>Click <strong>Preview</strong> on any HTML, SVG, or code artifact generated by the AI to render it live here.</p>
+            </div>
+            <iframe id="artifact-iframe" class="artifact-iframe hidden" sandbox="allow-scripts"></iframe>
+          </div>
+          <div id="side-panel-inspector" class="side-panel-body hidden">
+            <div id="inspector-content" class="inspector-content">
+              <div class="empty-panel-state">
+                <p>Click any attached <strong>ZIP, PDF, DOCX, PPTX, XLSX, or Code</strong> badge to inspect its extracted structure and text.</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Local AI Settings</h2>
+        <button id="close-settings-btn" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">
+          IPD_AI runs 100% locally via Ollama — no API keys required. Temperature 0 and a fixed seed make repeated prompts more consistent, but AI answers can still be incorrect.
+        </p>
+
+        <div class="form-group">
+          <label for="setting-speed-mode">Response Speed Mode</label>
+          <select id="setting-speed-mode" class="top-select" style="width:100%;">
+            <option value="fast">Turbo (&lt; 2s) — Concise, instant answers</option>
+            <option value="balanced">Balanced — Medium detail</option>
+            <option value="detailed">Detailed — Longer explanations</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="setting-temperature">Temperature (<span id="temp-val">0</span>) — lower is more consistent</label>
+            <input id="setting-temperature" type="range" min="0" max="1.5" step="0.1" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="setting-max-chars">Max Extracted Text Per Turn (chars)</label>
+            <input id="setting-max-chars" type="number" min="10000" max="1000000" step="10000" value="250000" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="setting-system-prompt">Custom Global Instructions (Optional)</label>
+          <textarea id="setting-system-prompt" rows="3" placeholder="Add persistent instructions (e.g., preferred formatting, language, role)..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="save-settings-btn" class="btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Resolution Image Lightbox Modal -->
+  <div id="lightbox-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="lightbox-content">
+      <button id="close-lightbox-btn" class="lightbox-close" aria-label="Close Image">&times;</button>
+      <img id="lightbox-img" src="" alt="Full preview" />
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="db.js"></script>
+  <script src="fileParser.js"></script>
+  <script src="markdownRenderer.js"></script>
+  <script src="aiProviders.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

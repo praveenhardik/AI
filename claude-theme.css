@@ -1,0 +1,438 @@
+/* ==========================================================================
+   Claude-style theme for IPD_AI
+   Loaded AFTER styles.css, so it only overrides look & feel.
+   Delete this file (and its <link> in index.html) to go back to the old look.
+   ========================================================================== */
+
+:root {
+  --font-serif: 'Source Serif 4', 'Tiempos Text', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Dark (warm charcoal, like Claude's dark mode) */
+  --bg-app: #262624;
+  --bg-sidebar: #1f1e1d;
+  --bg-surface: #30302e;
+  --bg-surface-hover: #3a3a37;
+  --bg-composer: #30302e;
+  --bg-user-msg: #141413;
+  --bg-code: #1f1e1d;
+  --border: #3d3d3a;
+  --border-strong: #4b4a46;
+  --text-primary: #faf9f5;
+  --text-secondary: #c2c0b6;
+  --text-muted: #9c9a92;
+  --accent: #d97757;
+  --accent-hover: #c6613f;
+  --accent-soft: rgba(217, 119, 87, 0.14);
+  --link: #e8a48a;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 22px;
+}
+
+[data-theme="light"] {
+  --bg-app: #faf9f5;
+  --bg-sidebar: #f5f4ed;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f0eee6;
+  --bg-composer: #ffffff;
+  --bg-user-msg: #f0eee6;
+  --bg-code: #f5f4ed;
+  --border: #e8e6dc;
+  --border-strong: #d9d6c8;
+  --text-primary: #141413;
+  --text-secondary: #4d4c48;
+  --text-muted: #83827d;
+  --accent: #c6613f;
+  --accent-hover: #b15433;
+  --accent-soft: rgba(198, 97, 63, 0.1);
+  --link: #b15433;
+  --shadow: 0 4px 24px rgba(20, 20, 19, 0.08);
+}
+
+html, body {
+  font-family: var(--font-sans);
+}
+
+/* ---------- Chrome: sidebar, top bar, buttons ---------- */
+.sidebar { border-right-color: var(--border); }
+
+.btn-new-chat {
+  border-color: var(--border-strong);
+  background: transparent;
+}
+.btn-new-chat:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
+
+.chat-history-item.active { background: var(--bg-surface-hover); }
+
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.brand-dot { background: var(--accent) !important; box-shadow: none !important; }
+
+.local-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+.send-btn {
+  border-radius: 12px;
+  background: var(--accent);
+}
+.send-btn:hover { background: var(--accent-hover); }
+.stop-btn { background: var(--text-primary); color: var(--bg-app); }
+.stop-btn:hover { background: var(--text-secondary); }
+.btn-primary { background: var(--accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+
+/* ---------- Welcome screen: intentionally empty ---------- */
+.welcome-screen:empty { display: none; }
+
+/* ---------- Conversation layout ---------- */
+.messages-list {
+  max-width: 760px;
+  gap: 30px;
+  padding-bottom: 24px;
+}
+
+.message-row { gap: 0; }
+.message-row.user { flex-direction: row; justify-content: flex-end; }
+.message-avatar { display: none !important; }
+
+.message-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.message-row.assistant .message-col { flex: 1; max-width: 100%; }
+.message-row.user .message-col { align-items: flex-end; max-width: 82%; }
+
+/* User message: soft rounded bubble, right-aligned, sans-serif */
+.message-row.user .message-bubble {
+  background: var(--bg-user-msg);
+  border: none;
+  padding: 10px 16px;
+  border-radius: 18px;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 100%;
+}
+
+/* Assistant message: plain text on the page, serif, generous leading */
+.message-row.assistant .message-bubble {
+  background: transparent;
+  border: none;
+  padding: 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.markdown-body {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+/* Footer under every assistant answer: spark mark, model, actions */
+.message-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  min-height: 28px;
+  color: var(--text-muted);
+}
+.spark-mark {
+  display: inline-flex;
+  color: var(--accent);
+  flex: none;
+}
+.message-footer .message-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Spark animates while the answer streams in (replaces the blinking block) */
+.message-row.streaming .spark-mark svg {
+  animation: spark-spin 2.4s linear infinite, spark-pulse 1.2s ease-in-out infinite;
+}
+@keyframes spark-spin { to { transform: rotate(360deg); } }
+@keyframes spark-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.typing-cursor { display: none !important; }
+
+/* Icon action buttons */
+.message-actions {
+  margin-top: 0;
+  gap: 2px;
+  opacity: 1;
+}
+.message-row.user .message-actions {
+  margin-top: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.message-row.user:hover .message-actions,
+.message-row.user .message-actions:focus-within { opacity: 1; }
+
+.msg-action-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+  border: none;
+  color: var(--text-muted);
+}
+.msg-action-btn svg { width: 16px; height: 16px; }
+.msg-action-btn:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border: none;
+}
+
+/* ---------- Rich text inside answers ---------- */
+.markdown-body p { margin: 0.85em 0; }
+
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.5em 0 0.55em;
+  letter-spacing: -0.005em;
+}
+.markdown-body h1 { font-size: 1.5em; }
+.markdown-body h2 { font-size: 1.28em; }
+.markdown-body h3 { font-size: 1.12em; }
+.markdown-body h4 { font-size: 1em; }
+
+.markdown-body strong { font-weight: 600; }
+
+.markdown-body ul, .markdown-body ol { margin: 0.8em 0; padding-left: 1.6em; }
+.markdown-body li { margin: 0.4em 0; padding-left: 0.2em; }
+.markdown-body li::marker { color: var(--text-muted); }
+.markdown-body li > p { margin: 0.3em 0; }
+
+.markdown-body a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  text-underline-offset: 3px;
+}
+.markdown-body a:hover { text-decoration-color: var(--link); }
+
+.markdown-body blockquote {
+  margin: 1em 0;
+  padding: 0.1em 1.1em;
+  border-left: 3px solid var(--border-strong);
+  background: transparent;
+  border-radius: 0;
+  color: var(--text-secondary);
+}
+
+.markdown-body hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.8em 0;
+}
+
+.markdown-body code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: var(--bg-surface-hover);
+  border: none;
+  padding: 0.15em 0.4em;
+  border-radius: 6px;
+  color: var(--text-primary);
+}
+
+/* Tables: rounded frame, horizontal rules only */
+.table-wrap {
+  margin: 1.1em 0;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.markdown-body .table-wrap table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.markdown-body .table-wrap th,
+.markdown-body .table-wrap td {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.markdown-body .table-wrap tr:last-child td { border-bottom: none; }
+.markdown-body .table-wrap th {
+  background: var(--bg-surface-hover);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Code blocks */
+.code-block-wrapper {
+  margin: 1.1em 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-code);
+}
+.code-block-header {
+  background: transparent;
+  border-bottom: none;
+  padding: 8px 8px 0 14px;
+  font-family: var(--font-sans);
+}
+.code-block-lang { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.code-action-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.code-action-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+.code-block-wrapper pre { padding: 8px 14px 14px; background: transparent; }
+.code-block-wrapper pre code.hljs,
+.markdown-body .hljs { background: transparent !important; padding: 0; }
+
+/* Thinking / reasoning block */
+.thinking-block {
+  border: none;
+  background: transparent;
+  margin-bottom: 14px;
+  border-radius: 0;
+}
+.thinking-block summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  list-style: none;
+}
+.thinking-block summary::-webkit-details-marker { display: none; }
+.thinking-block summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.thinking-block[open] summary::before { transform: rotate(45deg); }
+.thinking-block summary:hover { color: var(--text-primary); }
+.thinking-content {
+  margin: 4px 0 0 3px;
+  padding: 2px 0 2px 16px;
+  border-top: none;
+  border-left: 2px solid var(--border-strong);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ---------- Composer ---------- */
+.composer-wrapper { padding-bottom: 12px; }
+.composer-box {
+  max-width: 760px;
+  border-radius: 22px;
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+}
+.composer-box:focus-within { border-color: var(--text-muted); }
+.prompt-input { font-family: var(--font-sans); font-size: 15.5px; }
+.composer-footnote { max-width: 760px; }
+
+/* ---------- Orange text -> black (light mode) ----------
+   Dark mode uses the normal light text color so the text stays readable. */
+[data-theme="light"] {
+  --link: #000000;
+}
+
+[data-theme="light"] .local-badge,
+[data-theme="light"] .markdown-body a,
+[data-theme="light"] .side-tab.active,
+[data-theme="light"] .msg-doc-badge,
+[data-theme="light"] .att-file-icon,
+[data-theme="light"] .welcome-logo,
+[data-theme="light"] .spark-mark,
+[data-theme="light"] .drop-overlay-icon {
+  color: #000000 !important;
+}
+
+[data-theme="dark"] {
+  --link: #faf9f5;
+}
+
+[data-theme="dark"] .local-badge,
+[data-theme="dark"] .markdown-body a,
+[data-theme="dark"] .side-tab.active,
+[data-theme="dark"] .msg-doc-badge,
+[data-theme="dark"] .att-file-icon,
+[data-theme="dark"] .welcome-logo,
+[data-theme="dark"] .spark-mark,
+[data-theme="dark"] .drop-overlay-icon {
+  color: var(--text-primary) !important;
+}
+
+/* ---------- All text: pure black (light mode) or pure white (dark mode) ---------- */
+[data-theme="light"] {
+  --text-primary: #000000;
+  --text-secondary: #000000;
+  --text-muted: #000000;
+}
+
+[data-theme="dark"] {
+  --text-primary: #ffffff;
+  --text-secondary: #ffffff;
+  --text-muted: #ffffff;
+}
+
+[data-theme="light"] body,
+[data-theme="light"] body :not(pre):not(pre *):not(code):not(.hljs):not(.hljs *):not(.send-btn):not(.btn-primary):not(.stop-btn):not(.auth-btn) {
+  color: #000000 !important;
+}
+
+[data-theme="dark"] body,
+[data-theme="dark"] body :not(pre):not(pre *):not(code):not(.hljs):not(.hljs *):not(.send-btn):not(.btn-primary):not(.stop-btn):not(.auth-btn) {
+  color: #ffffff !important;
+}
+
+/* Buttons with a colored background keep their contrast */
+.send-btn,
+.btn-primary,
+.stop-btn {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] .auth-btn.primary { background: #000000; color: #ffffff !important; }
+[data-theme="dark"] .auth-btn.primary { background: #ffffff; color: #000000 !important; }
+[data-theme="light"] .auth-btn.secondary,
+[data-theme="dark"] .auth-btn.secondary { color: inherit !important; }
+
